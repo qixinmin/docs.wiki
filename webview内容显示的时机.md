@@ -62,7 +62,7 @@ document加入eventlistener是有个数上限的，而且用完最好销毁掉�
 ```
 果然成功率上升到95%以上， 基本上满足需要。
 
-在这个试验中也发现，如果频繁的创建webview和销毁webview， android应该对webviw做了优化，使用了上一次销毁的webviw，导致
+在这个试验中也发现，如果频繁的创建webview和销毁webview， android应该对webview做了优化，使用了上一次销毁的webview，导致
 某些奇怪的现象
 
 
