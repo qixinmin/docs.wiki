@@ -15,7 +15,54 @@ onPageFinish的逻辑特别晚，一般情况下进度条消失的回调就在on
 一个回调，一般情况下这个回调出来其实离绘制内容到显示都已经很接近了，实际试验中也证明了这一点
 
 问题是怎么使用它呢？
+因为webview支持javascript回调，而且DomContentloaded方法也是javascript方法，所以在
+```
+webView.addJavascriptInterface(this, "check2345domcontentloaded");
+```
+加入javascript的事件处理
+在网页回调的onprogresschanged方法中加入
+```
+public void onProgressChanged(int newProgress) {
+        .......
+        if (mBrowserWebView != null && mIsDomLoaded == false) {
+            String funName = "_2345listener" + mDomFunctionIndex++;
+            **mBrowserWebView.loadUrl("javascript:" + "document.addEventListener('DOMContentLoaded',\n" +**
+                    **" function  " + funName + "(){window.check2345domcontentloaded.checkDomCallback()}, true);");**
+            mDomFunctionList.add(funName);
+        }
+    }
+```
+在java中加入代码
+```
+ @JavascriptInterface
+    public void checkDomCallback() {
+        if(mIsRedirect)
+            return;
 
-存在的问题是成功率
+        mIsDomLoaded = true;
+        injectRecommendNews();
+    }
+```
+这样能保证DomContentLoaded时java端能处理
+
+在实际测试中发现只有50%的成功率，而且在一段时间后突然失效，然后又突然起作用
+问题出在那里呢？？
+问了前端的同事才知道， 
+```
+document.addEventListener('DOMContentLoaded',
+```
+document加入eventlistener是有个数上限的，而且用完最好销毁掉（removeEventListener）这样才能保证每个网页用的都是新的
+
+根据上面2条，我加入限制，
+```
+    public void onDestory() {
+        for (String str : mDomFunctionList) {
+            mBrowserWebView.loadUrl("javascript:" + "document.removeEventListener(\"DOMContentLoaded\", " + str + ");");
+        }
+```
+果然成功率上升到95%以上， 基本上满足需要。
+
+在这个试验中也发现，如果频繁的创建webview和销毁webview， android应该对webviw做了优化，使用了上一次销毁的webviw，导致
+某些奇怪的现象
 
 
